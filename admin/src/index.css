@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@source "../index.html";
+@source "./**/*.{js,jsx}";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+
+  --color-primary: #0d631b;
+  --color-primary-dark: #074712;
+  --color-primary-light: #2e7d32;
+  --color-primary-muted: #e8f5e9;
+  
+  --color-surface: #f8faf9;
+  --color-surface-card: #ffffff;
+  --color-surface-muted: #f1f5f2;
+  
+  --color-accent-amber: #d97706;
+  --color-accent-blue: #0284c7;
+  --color-accent-rose: #e11d48;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-surface);
+  color: #1a1c1d;
+  margin: 0;
+  padding: 0;
+}
