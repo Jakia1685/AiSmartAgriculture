@@ -132,7 +132,7 @@ export default function LoginPage() {
                   required
                   value={form.email}
                   onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                  placeholder="admin@agrisense.ai"
+                  placeholder="sultanatana685@gmail.com"
                   className="flex-1 text-sm text-gray-700 placeholder-gray-400 outline-none bg-transparent"
                 />
               </div>
