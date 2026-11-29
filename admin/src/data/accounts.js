@@ -1,7 +1,7 @@
 /**
  * Admin Accounts Configuration
  * ---------------------------------------------------------
- * Three hardcoded admin accounts for the frontend demo.
+ * Hardcoded admin account for the frontend demo.
  * Replace this with real API calls when the backend is ready.
  *
  * Roles:
@@ -12,31 +12,13 @@
 
 export const ADMIN_ACCOUNTS = [
   {
-    email: 'superadmin@agrisense.ai',
-    password: 'SuperAdmin@2026',
-    name: 'Dr. Rafiqul Islam',
-    initials: 'RI',
+    email: 'sultanatana685@gmail.com',
+    password: '00000000',
+    name: 'Super Admin',
+    initials: 'SA',
     role: 'super_admin',
     roleLabel: 'Super Admin',
     avatar_color: '#0d631b',
-  },
-  {
-    email: 'agronomist@agrisense.ai',
-    password: 'Agro@2026',
-    name: 'Ms. Nasrin Akter',
-    initials: 'NA',
-    role: 'agronomist',
-    roleLabel: 'Agronomist',
-    avatar_color: '#0284c7',
-  },
-  {
-    email: 'dataoperator@agrisense.ai',
-    password: 'DataOp@2026',
-    name: 'Mr. Tanvir Hassan',
-    initials: 'TH',
-    role: 'data_operator',
-    roleLabel: 'Data Operator',
-    avatar_color: '#d97706',
   },
 ]
 

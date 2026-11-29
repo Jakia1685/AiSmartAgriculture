@@ -263,7 +263,7 @@ export const marketSummary = {
   updatedAt: 'Today, 8:30 AM',
   district: 'Bogura',
   insight:
-    'Boro rice demand is rising ahead of the weekly hat. Selling within 48 hours could improve returns by ~6% versus waiting until weekend.',
+    'Boro rice demand is rising ahead of the weekly haat. Selling within 48 hours could improve returns by ~6% versus waiting until the weekend.',
   bestCrop: 'Rice (Boro)',
   bestAction: 'Sell in 1–2 days',
 }
@@ -272,7 +272,7 @@ export const marketPrices = [
   {
     id: 'rice',
     crop: 'Rice (Boro)',
-    unit: 'per mound',
+    unit: 'per maund',
     price: 1480,
     change: 4.2,
     trend: 'up',
@@ -294,7 +294,7 @@ export const marketPrices = [
   {
     id: 'jute',
     crop: 'Jute',
-    unit: 'per mound',
+    unit: 'per maund',
     price: 2650,
     change: 1.8,
     trend: 'up',
@@ -310,13 +310,13 @@ export const marketPrices = [
     change: 7.5,
     trend: 'up',
     forecast: [38, 39, 40, 41, 43, 44, 45],
-    market: 'Rajshahi Local Hat',
+    market: 'Rajshahi Local Haat',
     demand: 'High',
   },
   {
     id: 'wheat',
     crop: 'Wheat',
-    unit: 'per mound',
+    unit: 'per maund',
     price: 1320,
     change: -0.6,
     trend: 'down',
@@ -327,7 +327,7 @@ export const marketPrices = [
   {
     id: 'maize',
     crop: 'Maize',
-    unit: 'per mound',
+    unit: 'per maund',
     price: 980,
     change: 2.4,
     trend: 'up',
@@ -352,10 +352,10 @@ export const marketHubs = [
     distance: '4.5 km',
     status: 'Open until 5 PM',
     topCrop: 'Rice (Boro)',
-    priceNote: '৳1,480/mound',
+    priceNote: '৳1,480/maund',
   },
   {
-    name: 'Rajshahi Local Hat',
+    name: 'Rajshahi Local Haat',
     district: 'Rajshahi',
     distance: '68 km',
     status: 'Open Thu & Sun',
@@ -367,12 +367,12 @@ export const marketHubs = [
 export const sellTips = [
   {
     title: 'Best Window',
-    detail: 'Sell Boro rice before Friday hat to avoid weekend supply surge.',
+    detail: 'Sell Boro rice before Friday haat to avoid weekend supply surge.',
     icon: 'Clock',
   },
   {
     title: 'Transport Cost',
-    detail: 'Bogura mandi saves ~৳120/mound vs shipping to Dhaka today.',
+    detail: 'Bogura mandi saves ~৳120/maund vs shipping to Dhaka today.',
     icon: 'Truck',
   },
   {

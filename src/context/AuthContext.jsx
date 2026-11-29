@@ -11,9 +11,61 @@ import {
   getRedirectResult,
   sendPasswordResetEmail,
 } from 'firebase/auth'
-import { auth } from '@/lib/firebase'
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
+import { auth, db } from '@/lib/firebase'
 
 const AuthContext = createContext(null)
+
+/**
+ * Create or update the farmer record in Firestore (`farmers/{uid}`)
+ * whenever a client user signs in or registers.
+ */
+async function syncFarmerProfile(firebaseUser, overrideName) {
+  if (!firebaseUser) return
+  try {
+    const ref = doc(db, 'farmers', firebaseUser.uid)
+    const snap = await getDoc(ref)
+    const name =
+      overrideName ||
+      firebaseUser.displayName ||
+      firebaseUser.email?.split('@')[0] ||
+      'Farmer'
+
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        uid: firebaseUser.uid,
+        name,
+        email: firebaseUser.email || '',
+        phone: firebaseUser.phoneNumber || '',
+        photoURL: firebaseUser.photoURL || '',
+        district: '',
+        subDistrict: '',
+        farmName: '',
+        acres: 0,
+        crops: [],
+        plan: 'Standard',
+        status: 'Active',
+        scansCount: 0,
+        joinedDate: new Date().toISOString().split('T')[0],
+        lastActive: serverTimestamp(),
+        createdAt: serverTimestamp(),
+      })
+    } else {
+      await setDoc(
+        ref,
+        {
+          name,
+          email: firebaseUser.email || snap.data().email || '',
+          photoURL: firebaseUser.photoURL || snap.data().photoURL || '',
+          lastActive: serverTimestamp(),
+        },
+        { merge: true }
+      )
+    }
+  } catch (err) {
+    console.warn('Could not sync farmer profile to Firestore:', err)
+  }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser]       = useState(null)
@@ -26,6 +78,9 @@ export function AuthProvider({ children }) {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser)
       setLoading(false)
+      if (firebaseUser) {
+        syncFarmerProfile(firebaseUser)
+      }
     })
     return unsubscribe
   }, [])
@@ -37,6 +92,7 @@ export function AuthProvider({ children }) {
   const signUp = async (email, password, displayName) => {
     const cred = await createUserWithEmailAndPassword(auth, email, password)
     if (displayName) await updateProfile(cred.user, { displayName })
+    await syncFarmerProfile(cred.user, displayName)
     return cred
   }
 

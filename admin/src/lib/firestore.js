@@ -23,10 +23,18 @@ export async function updateFarmerStatus(farmerId, status) {
   await updateDoc(doc(db, 'farmers', farmerId), { status, updatedAt: serverTimestamp() })
 }
 
-export function listenFarmers(callback) {
+export function listenFarmers(callback, onError) {
   return onSnapshot(
-    query(collection(db, 'farmers'), orderBy('joinedDate', 'desc')),
-    snap => callback(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+    collection(db, 'farmers'),
+    snap => {
+      const list = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.joinedDate || '').localeCompare(a.joinedDate || ''))
+      callback(list)
+    },
+    err => {
+      if (onError) onError(err)
+    }
   )
 }
 

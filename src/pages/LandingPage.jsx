@@ -92,7 +92,7 @@ const futureItems = [
 const stats = [
   { icon: '📊', text: 'Agriculture contributes <strong>~13%</strong> to Bangladesh\'s GDP.' },
   { icon: '👥', text: 'More than <strong>60%</strong> of the population depends on agriculture.' },
-  { icon: '🌪️', text: 'Climate related events cause huge <strong>crop losses</strong> every year.' },
+  { icon: '🌪️', text: 'Climate-related events cause huge <strong>crop losses</strong> every year.' },
   { icon: '📈', text: 'Access to timely information can <strong>increase yield significantly</strong>.' },
 ]
 
