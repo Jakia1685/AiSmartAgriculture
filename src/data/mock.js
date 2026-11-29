@@ -1,20 +1,18 @@
 export const farmerProfile = {
-  name: 'Abdul Karim',
-  displayName: 'Farid Ahmed',
-  district: 'Bogura, Bangladesh',
-  language: 'Bengali (বাংলা)',
-  membership: 'Pro Farmer',
-  plan: 'Premium Plan',
-  avatar:
-    'https://lh3.googleusercontent.com/aida-public/AB6AXuDKpt-P8RkGfmdJ4LwrfEpw75UpZ2_fRybrEgV1PL6Gx3TIM7MB-4ikf7fsZfY4XFScSTJ-q_xq_0hATJlHktGUBwxkHhcUtttdmUz5cTTnlFUQu2wzVO6TqyhU9bH5KfMC6eSyMpbn6P9Tl7Pb5yL8otnZKYf5nRo6p9RrY-zIdb0Tb5KRjw5uHVYfUPOVgigF-P2zoYM96ZJw8nDXS0BXAECoGxCRqdSkse7qEY3Moqis-GjVkKpvlA',
+  name: '',
+  displayName: '',
+  district: '',
+  language: '',
+  membership: '',
+  plan: '',
+  avatar: '',
   farm: {
-    name: 'Karim Homestead Farm',
-    area: '4.2',
-    crops: 'Rice, Potato',
-    health: 'Optimal',
-    lastScanned: '2 hours ago',
-    mapImage:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuCqyL5TkR9zn_yjwDettTQYIMtPZ9z-p0n8T7H6XUEQrtmrovGGhAdcBighg79hrR4X0F6kdtHmg5DIhlAiMjZ6ZRaIzt2LwRPdjyOYs8eqdtjuwLMJ4n0aTbhC1S4-izWiBG34ZgikD3VS1qSxuVnB2L_abeSP80EsTta6gD0kxLULw9Nh7fQky_DLfiL7nR9bNxnuXwIMbENbMe0ifTIT-X5TL35jJjPsKHWttu5yrGwDIyeP9CKqeQ',
+    name: '',
+    area: '',
+    crops: '',
+    health: '',
+    lastScanned: '',
+    mapImage: '',
   },
 }
 

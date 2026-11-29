@@ -11,28 +11,28 @@ import {
   Brain,
   ArrowRight,
   MessageSquare,
+  LogOut,
+  LogIn,
+  UserCircle2,
 } from 'lucide-react'
 import AppShell from '@/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
-import { Badge } from '@/components/ui/badge'
-import { farmerProfile } from '@/data/mock'
+import { useAuth } from '@/context/AuthContext'
+import AuthModal from '@/components/AuthModal'
 
 export default function ProfilePage() {
-  const [prefs, setPrefs] = useState({
-    weather: true,
-    market: true,
-    ai: false,
-  })
-  const p = farmerProfile
+  const { user, loading, logOut } = useAuth()
+  const [authOpen, setAuthOpen] = useState(false)
+  const [prefs, setPrefs] = useState({ weather: true, market: true, ai: false })
 
   return (
     <AppShell>
       <div className="max-w-7xl mx-auto w-full py-2">
         <header className="mb-8">
           <h1 className="text-3xl md:text-4xl font-bold text-on-surface tracking-tight">
-            Profile & Settings
+            Profile &amp; Settings
           </h1>
           <p className="text-lg text-on-surface-variant mt-2">
             Manage your account, farms, and notification preferences.
@@ -40,98 +40,117 @@ export default function ProfilePage() {
         </header>
 
         <div className="space-y-10">
+          {/* ── Profile Information ─────────────────────────── */}
           <Card className="p-6" id="profile">
-            <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
-              <div>
-                <h3 className="text-xl font-semibold text-primary">Profile Information</h3>
-                <p className="text-on-surface-variant text-base">
-                  Manage your personal details and account preferences.
-                </p>
+            {loading ? (
+              /* Skeleton while Firebase resolves auth */
+              <div className="space-y-4 animate-pulse">
+                <div className="h-5 w-48 bg-surface-container rounded" />
+                <div className="h-4 w-72 bg-surface-container rounded" />
               </div>
-              <Button size="sm">
-                <Pencil size={16} /> Edit Profile
-              </Button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <p className="text-[13px] font-semibold text-outline uppercase tracking-wider mb-1">
-                  Full Name
-                </p>
-                <p className="text-lg font-semibold text-on-surface">{p.name}</p>
-              </div>
-              <div>
-                <p className="text-[13px] font-semibold text-outline uppercase tracking-wider mb-1">
-                  District
-                </p>
-                <div className="flex items-center gap-1 font-semibold text-on-surface">
-                  <MapPin size={18} className="text-primary" />
-                  <p className="text-lg">{p.district}</p>
-                </div>
-              </div>
-              <div>
-                <p className="text-[13px] font-semibold text-outline uppercase tracking-wider mb-1">
-                  Preferred Language
-                </p>
-                <p className="text-lg font-semibold text-on-surface">{p.language}</p>
-              </div>
-              <div>
-                <p className="text-[13px] font-semibold text-outline uppercase tracking-wider mb-1">
-                  Membership Status
-                </p>
-                <Badge variant="soft">{p.membership}</Badge>
-              </div>
-            </div>
-          </Card>
-
-          <div id="farms" className="space-y-4">
-            <h3 className="text-xl font-semibold text-primary">Saved Farms</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-2 relative h-64 rounded-2xl overflow-hidden shadow-sm border border-outline-variant">
-                <img
-                  src={p.farm.mapImage}
-                  alt={p.farm.name}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute bottom-6 left-6 bg-surface/90 backdrop-blur-md p-3 rounded-xl border border-outline-variant max-w-xs shadow-lg">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-primary-container p-2 rounded-lg text-on-primary-container">
-                      <Tractor size={18} />
-                    </div>
+            ) : user ? (
+              /* ── Logged-in view ── */
+              <>
+                <div className="flex justify-between items-start mb-6 gap-4 flex-wrap">
+                  <div className="flex items-center gap-4">
+                    {user.photoURL ? (
+                      <img
+                        src={user.photoURL}
+                        alt={user.displayName ?? 'Avatar'}
+                        className="w-14 h-14 rounded-full object-cover border-2 border-primary/20"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-full bg-primary-container flex items-center justify-center text-primary">
+                        <UserCircle2 size={30} />
+                      </div>
+                    )}
                     <div>
-                      <h4 className="text-[13px] font-semibold">{p.farm.name}</h4>
-                      <p className="text-xs text-on-surface-variant">
-                        Last scanned: {p.farm.lastScanned}
+                      <h3 className="text-xl font-semibold text-primary">Profile Information</h3>
+                      <p className="text-on-surface-variant text-base">
+                        Manage your personal details and account preferences.
                       </p>
                     </div>
                   </div>
+                  <div className="flex gap-2 flex-wrap">
+                    <Button size="sm" variant="outline">
+                      <Pencil size={16} /> Edit Profile
+                    </Button>
+                    <Button size="sm" variant="ghost" className="text-red-500 hover:text-red-600 hover:bg-red-50" onClick={logOut}>
+                      <LogOut size={16} /> Sign Out
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <p className="text-[13px] font-semibold text-outline uppercase tracking-wider mb-1">
+                      Full Name
+                    </p>
+                    <p className="text-lg font-semibold text-on-surface">
+                      {user.displayName || '—'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[13px] font-semibold text-outline uppercase tracking-wider mb-1">
+                      Email
+                    </p>
+                    <p className="text-lg font-semibold text-on-surface">{user.email}</p>
+                  </div>
+                  <div>
+                    <p className="text-[13px] font-semibold text-outline uppercase tracking-wider mb-1">
+                      District
+                    </p>
+                    <div className="flex items-center gap-1 font-semibold text-on-surface-variant italic">
+                      <MapPin size={16} className="text-primary" />
+                      <span>Not set yet</span>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[13px] font-semibold text-outline uppercase tracking-wider mb-1">
+                      Membership Status
+                    </p>
+                    <span className="text-on-surface-variant italic text-sm">Free tier</span>
+                  </div>
+                </div>
+              </>
+            ) : (
+              /* ── Logged-out / guest view ── */
+              <div className="flex flex-col sm:flex-row items-center gap-6 py-4">
+                <div className="bg-surface-container rounded-full p-5 text-on-surface-variant">
+                  <UserCircle2 size={48} />
+                </div>
+                <div className="flex-1 text-center sm:text-left">
+                  <h3 className="text-xl font-semibold text-on-surface mb-1">
+                    You're not signed in
+                  </h3>
+                  <p className="text-on-surface-variant text-base mb-4">
+                    Sign in or create an account to save your farm data, preferences, and analysis history.
+                  </p>
+                  <div className="flex gap-3 flex-wrap justify-center sm:justify-start">
+                    <Button onClick={() => setAuthOpen(true)}>
+                      <LogIn size={16} /> Sign In / Register
+                    </Button>
+                  </div>
                 </div>
               </div>
-              <Card className="p-6 flex flex-col justify-center gap-6">
-                <div className="text-center">
-                  <p className="text-[13px] font-semibold text-outline uppercase">Total Area</p>
-                  <p className="text-5xl font-bold text-primary">
-                    {p.farm.area}
-                    <span className="text-xl">ac</span>
-                  </p>
-                </div>
-                <div className="border-t border-outline-variant pt-4 space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-base text-on-surface-variant">Crops</span>
-                    <span className="text-[13px] font-semibold bg-surface-container text-on-surface-variant px-2 py-1 rounded">
-                      {p.farm.crops}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-base text-on-surface-variant">Health</span>
-                    <span className="text-[13px] font-semibold text-secondary">
-                      {p.farm.health}
-                    </span>
-                  </div>
-                </div>
+            )}
+          </Card>
+
+          {/* ── Saved Farms (only shown when logged in) ──────── */}
+          {user && (
+            <div id="farms" className="space-y-4">
+              <h3 className="text-xl font-semibold text-primary">Saved Farms</h3>
+              <Card className="p-8 flex flex-col items-center justify-center text-center gap-3 border-dashed min-h-[180px]">
+                <Tractor size={36} className="text-on-surface-variant opacity-50" />
+                <p className="text-on-surface-variant">
+                  No farms added yet. Your saved farms will appear here.
+                </p>
+                <Button variant="outline" size="sm">+ Add Farm</Button>
               </Card>
             </div>
-          </div>
+          )}
 
+          {/* ── Notification Preferences ─────────────────────── */}
           <Card className="p-6" id="notifications">
             <h3 className="text-xl font-semibold text-primary mb-6">Notification Preferences</h3>
             <div className="space-y-2">
@@ -140,7 +159,7 @@ export default function ProfilePage() {
                   key: 'weather',
                   icon: Cloud,
                   title: 'Weather Alerts',
-                  desc: 'Real-time storm and rainfall warnings for Bogura.',
+                  desc: 'Real-time storm and rainfall warnings for your area.',
                 },
                 {
                   key: 'market',
@@ -182,6 +201,7 @@ export default function ProfilePage() {
             </div>
           </Card>
 
+          {/* ── Security + Support ───────────────────────────── */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4" id="security">
             <Card className="p-6 hover:shadow-md transition-shadow">
               <div className="flex items-center gap-4 mb-3">
@@ -193,7 +213,10 @@ export default function ProfilePage() {
               <p className="text-base text-on-surface-variant mb-4">
                 Manage passwords, biometric logins, and multi-factor authentication.
               </p>
-              <button type="button" className="text-primary font-bold flex items-center gap-2 hover:underline">
+              <button
+                type="button"
+                className="text-primary font-bold flex items-center gap-2 hover:underline"
+              >
                 Go to Security Settings <ArrowRight size={16} />
               </button>
             </Card>
@@ -217,6 +240,9 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {/* ── Auth Modal ───────────────────────────────────────── */}
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
     </AppShell>
   )
 }
