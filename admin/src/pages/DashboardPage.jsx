@@ -1,0 +1,187 @@
+import { useState, useEffect } from 'react'
+import {
+  Users, Sprout, Wifi, ScanSearch, AlertTriangle,
+  Activity, ArrowRight, TrendingUp, CheckCircle, Circle,
+} from 'lucide-react'
+import StatCard from '@/components/StatCard'
+import Card, { CardBody } from '@/components/Card'
+import Badge from '@/components/Badge'
+import { Link } from 'react-router-dom'
+import { adminStats, recentAnalysesFeed, diseaseOutbreaks } from '@/data/adminMockData'
+
+function statusBadgeVariant(status) {
+  if (status === 'Completed') return 'success'
+  if (status === 'Alert Sent') return 'danger'
+  return 'muted'
+}
+
+function outbreakVariant(severity) {
+  if (severity === 'Critical') return 'critical'
+  if (severity === 'High') return 'danger'
+  if (severity === 'Medium') return 'warning'
+  return 'info'
+}
+
+export default function DashboardPage() {
+  const [stats] = useState(adminStats)
+  const [analyses] = useState(recentAnalysesFeed)
+  const [outbreaks] = useState(diseaseOutbreaks.slice(0, 3))
+
+  return (
+    <div className="space-y-6">
+      {/* Top KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          icon={Users}
+          label="Total Farmers"
+          value={stats.totalFarmers.toLocaleString()}
+          trend={stats.farmersGrowth}
+          trendDir="up"
+          iconBg="bg-primary/10"
+          iconColor="text-primary"
+        />
+        <StatCard
+          icon={Sprout}
+          label="Monitored Hectares"
+          value={stats.monitoredHectares.toLocaleString()}
+          sub="Across all districts"
+          iconBg="bg-emerald-50"
+          iconColor="text-emerald-600"
+        />
+        <StatCard
+          icon={ScanSearch}
+          label="Scans Today"
+          value={stats.scansPerformedToday.toLocaleString()}
+          trend={stats.scansGrowth}
+          trendDir="up"
+          iconBg="bg-sky-50"
+          iconColor="text-sky-600"
+        />
+        <StatCard
+          icon={AlertTriangle}
+          label="Disease Alerts"
+          value={`${stats.activeDiseaseAlerts} Active`}
+          sub={`${stats.highSeverityAlerts} critical`}
+          iconBg="bg-rose-50"
+          iconColor="text-rose-500"
+        />
+      </div>
+
+      {/* Second row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          icon={Wifi}
+          label="IoT Sensors Online"
+          value={`${stats.activeIoTSensors}`}
+          sub={`${stats.sensorsOnlinePct}% operational`}
+          trend="+98.2%"
+          trendDir="up"
+          iconBg="bg-violet-50"
+          iconColor="text-violet-500"
+        />
+        <StatCard
+          icon={Activity}
+          label="System Health"
+          value={`${stats.systemHealth}%`}
+          sub="Uptime this month"
+          iconBg="bg-teal-50"
+          iconColor="text-teal-600"
+        />
+        <div className="bg-gradient-to-br from-primary to-primary-light rounded-2xl p-5 text-white col-span-2">
+          <p className="text-xs font-semibold opacity-80 uppercase tracking-wide mb-1">Platform Status</p>
+          <p className="text-2xl font-bold mb-1">All Systems Operational</p>
+          <p className="text-xs opacity-70">API: OK · AI Engine: OK · IoT Gateway: OK · DB: OK</p>
+          <div className="mt-3 flex items-center gap-2 text-xs opacity-80">
+            <CheckCircle size={12} />
+            Last checked 2 minutes ago
+          </div>
+        </div>
+      </div>
+
+      {/* Main content */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Recent Analyses Feed */}
+        <Card
+          className="lg:col-span-2"
+          title="Real-time Analysis Feed"
+          action={
+            <Link to="/admin/farmers" className="text-xs text-primary font-medium flex items-center gap-1 hover:gap-2 transition-all">
+              View All <ArrowRight size={12} />
+            </Link>
+          }
+        >
+          <div className="divide-y divide-gray-50">
+            {analyses.map((item) => (
+              <div key={item.id} className="flex items-start gap-4 px-6 py-4 hover:bg-gray-50/50 transition-colors">
+                <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                  <ScanSearch size={14} className="text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-semibold text-gray-800">{item.farmer}</span>
+                    <span className="text-xs text-gray-400">•</span>
+                    <span className="text-xs text-gray-500">{item.service}</span>
+                    <span className="text-xs text-gray-400">•</span>
+                    <span className="text-xs text-gray-400">{item.crop}</span>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-0.5 truncate">{item.result}</p>
+                </div>
+                <div className="shrink-0 flex flex-col items-end gap-1">
+                  <Badge variant={statusBadgeVariant(item.status)}>{item.status}</Badge>
+                  <span className="text-xs text-gray-400">{item.time}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Disease Alerts */}
+        <Card
+          title="Active Outbreaks"
+          action={
+            <Link to="/admin/outbreaks" className="text-xs text-primary font-medium flex items-center gap-1 hover:gap-2 transition-all">
+              Manage <ArrowRight size={12} />
+            </Link>
+          }
+        >
+          <div className="divide-y divide-gray-50">
+            {outbreaks.map((o) => (
+              <div key={o.id} className="px-6 py-4 space-y-1 hover:bg-gray-50/50 transition-colors">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-semibold text-gray-800 leading-tight">{o.diseaseName}</p>
+                  <Badge variant={outbreakVariant(o.severity)}>{o.severity}</Badge>
+                </div>
+                <p className="text-xs text-gray-500">{o.crop} · {o.district}</p>
+                <p className="text-xs text-gray-400">{o.affectedHectares.toLocaleString()} ha affected</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      {/* District quick links */}
+      <Card title="Quick Navigation">
+        <CardBody className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[
+            { label: 'Farmers', desc: 'Manage accounts', to: '/admin/farmers', color: 'bg-primary/10 text-primary' },
+            { label: 'Outbreaks', desc: 'Disease control', to: '/admin/outbreaks', color: 'bg-rose-50 text-rose-600' },
+            { label: 'AI Models', desc: 'Model performance', to: '/admin/models', color: 'bg-violet-50 text-violet-600' },
+            { label: 'Market', desc: 'Price management', to: '/admin/market', color: 'bg-amber-50 text-amber-600' },
+            { label: 'IoT Sensors', desc: 'Field telemetry', to: '/admin/sensors', color: 'bg-sky-50 text-sky-600' },
+            { label: 'Broadcasts', desc: 'SMS & push alerts', to: '/admin/broadcasts', color: 'bg-teal-50 text-teal-600' },
+            { label: 'Settings', desc: 'Platform config', to: '/admin/settings', color: 'bg-gray-100 text-gray-700' },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="flex flex-col gap-1 p-4 rounded-xl border border-gray-100 hover:border-primary/30 hover:shadow-sm transition-all group"
+            >
+              <span className={`text-xs font-bold px-2 py-1 rounded-lg self-start ${item.color}`}>{item.label}</span>
+              <span className="text-xs text-gray-500 mt-1 group-hover:text-gray-700 transition-colors">{item.desc}</span>
+            </Link>
+          ))}
+        </CardBody>
+      </Card>
+    </div>
+  )
+}

@@ -12,6 +12,15 @@ dist
 dist-ssr
 *.local
 
+# Firebase / environment secrets — NEVER commit these
+.env
+.env.local
+.env.production
+client/.env
+client/.env.local
+admin/.env
+admin/.env.local
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
