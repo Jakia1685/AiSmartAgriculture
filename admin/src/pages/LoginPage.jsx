@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { Sprout, Eye, EyeOff, Lock, Mail, ChevronDown, ChevronUp } from 'lucide-react'
 import Button from '@/components/Button'
 import { authenticate, ADMIN_ACCOUNTS } from '@/data/accounts'
+import { signInWithEmailAndPassword } from 'firebase/auth'
+import { doc, getDoc } from 'firebase/firestore'
+import { auth, db } from '@/lib/firebase'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -12,26 +15,80 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [showHint, setShowHint] = useState(false)
 
-  function handleLogin(e) {
+  async function handleLogin(e) {
     e.preventDefault()
     setLoading(true)
     setError('')
 
-    // Simulate network delay
-    setTimeout(() => {
-      const user = authenticate(form.email, form.password)
+    try {
+      // 1. Try Firebase Authentication first
+      let firebaseSucceeded = false
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, form.email, form.password)
+        const fbUser = userCredential.user
 
-      if (user) {
-        // Persist session (without password)
-        const { password: _pwd, ...safeUser } = user
-        localStorage.setItem('agrisense_admin_token', `token-${user.role}-${Date.now()}`)
+        // Check Firestore for admin profile
+        let role = 'super_admin'
+        let name = fbUser.displayName || form.email.split('@')[0]
+        let initials = name.substring(0, 2).toUpperCase()
+        let avatarColor = '#0d631b'
+
+        try {
+          const snap = await getDoc(doc(db, 'admins', fbUser.uid))
+          if (snap.exists()) {
+            const data = snap.data()
+            role = data.role || role
+            name = data.name || name
+            initials = data.initials || initials
+            avatarColor = data.avatar_color || avatarColor
+          } else {
+            // Assign role by email if Firestore doc is not set yet
+            if (form.email.includes('agro')) {
+              role = 'agronomist'
+              avatarColor = '#0284c7'
+            } else if (form.email.includes('data') || form.email.includes('operator')) {
+              role = 'data_operator'
+              avatarColor = '#d97706'
+            }
+          }
+        } catch {
+          // If Firestore query fails, still allow login with fallback profile
+        }
+
+        const safeUser = {
+          uid: fbUser.uid,
+          email: fbUser.email,
+          name,
+          initials,
+          role,
+          avatar_color: avatarColor,
+        }
+
+        localStorage.setItem('agrisense_admin_token', fbUser.accessToken || `token-${role}-${Date.now()}`)
         localStorage.setItem('agrisense_admin_user', JSON.stringify(safeUser))
+        firebaseSucceeded = true
         navigate('/admin')
-      } else {
-        setError('Incorrect email or password. Please try again.')
+        return
+      } catch (fbErr) {
+        // If Firebase failed due to wrong credentials or user not found, check local demo accounts as fallback
+        const localUser = authenticate(form.email, form.password)
+        if (localUser) {
+          const { password: _pwd, ...safeUser } = localUser
+          localStorage.setItem('agrisense_admin_token', `token-${localUser.role}-${Date.now()}`)
+          localStorage.setItem('agrisense_admin_user', JSON.stringify(safeUser))
+          navigate('/admin')
+          return
+        }
+
+        // Display user-friendly error message
+        const msg = fbErr.code === 'auth/invalid-credential' || fbErr.code === 'auth/wrong-password' || fbErr.code === 'auth/user-not-found'
+          ? 'Incorrect email or password. Please verify the credentials.'
+          : fbErr.message?.replace('Firebase: ', '') || 'Login failed. Please check your credentials.'
+        setError(msg)
       }
+    } finally {
       setLoading(false)
-    }, 700)
+    }
   }
 
   const roleBadgeColor = {
@@ -111,7 +168,7 @@ export default function LoginPage() {
                 onClick={() => setShowHint(h => !h)}
                 className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-gray-500 hover:bg-gray-50 transition-colors"
               >
-                <span>Demo accounts (click to auto-fill)</span>
+                <span>Pre-configured accounts (click to fill)</span>
                 {showHint ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
               </button>
 
@@ -127,7 +184,6 @@ export default function LoginPage() {
                       }}
                       className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
                     >
-                      {/* Avatar */}
                       <div
                         className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
                         style={{ backgroundColor: acct.avatar_color }}
@@ -152,13 +208,13 @@ export default function LoginPage() {
               className="w-full justify-center py-3 mt-2"
               disabled={loading}
             >
-              {loading ? 'Signing in…' : 'Sign In to Admin Portal'}
+              {loading ? 'Authenticating with Firebase…' : 'Sign In to Admin Portal'}
             </Button>
           </form>
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-6">
-          AgriSense AI Platform · Admin Access Only
+          AgriSense AI Platform · Protected Admin Portal
         </p>
       </div>
     </div>
