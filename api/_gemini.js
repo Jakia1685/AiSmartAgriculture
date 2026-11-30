@@ -1,12 +1,12 @@
-export const GEMINI_MODEL = 'gemini-3.8-flash'
-const FALLBACK_MODEL = 'gemini-flash-latest'
+export const GEMINI_MODEL = 'gemini-flash-lite-latest'
+const FALLBACK_MODELS = [GEMINI_MODEL, 'gemini-flash-latest', 'gemini-3.8-flash']
 
 function getEndpoint(model) {
   return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
 }
 
 /**
- * Call Gemini REST API with structured JSON output and automatic fallback on 429/503.
+ * Call Gemini REST API with structured JSON output, fast timeout, and model fallback on 429/503.
  */
 export async function callGemini(parts, apiKey = process.env.GEMINI_API_KEY) {
   if (!apiKey) {
@@ -17,33 +17,49 @@ export async function callGemini(parts, apiKey = process.env.GEMINI_API_KEY) {
     contents: [{ role: 'user', parts }],
     generationConfig: {
       temperature: 0.2,
+      maxOutputTokens: 512,
       responseMimeType: 'application/json',
     },
   })
 
-  for (const model of [GEMINI_MODEL, FALLBACK_MODEL]) {
-    const response = await fetch(`${getEndpoint(model)}?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-    })
+  let lastError = 'Gemini API is temporarily unavailable. Please try again.'
 
-    const payload = await response.json().catch(() => ({}))
-    if (response.ok) {
-      const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text
-      if (!text) throw new Error('Empty response from Gemini')
-      return JSON.parse(text)
+  for (const model of FALLBACK_MODELS) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 7500)
+
+    try {
+      const response = await fetch(`${getEndpoint(model)}?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        signal: controller.signal,
+      })
+
+      const payload = await response.json().catch(() => ({}))
+      if (response.ok) {
+        const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text
+        if (!text) throw new Error('Empty response from Gemini')
+        return JSON.parse(text)
+      }
+
+      lastError = payload?.error?.message || `Gemini API error (${response.status})`
+      if (response.status === 429 || response.status === 503) {
+        continue
+      }
+      throw new Error(lastError)
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        lastError = `${model} timed out.`
+        continue
+      }
+      throw err
+    } finally {
+      clearTimeout(timer)
     }
-
-    if ((response.status === 429 || response.status === 503) && model === GEMINI_MODEL) {
-      continue
-    }
-
-    const msg = payload?.error?.message || `Gemini API error (${response.status})`
-    throw new Error(msg)
   }
 
-  throw new Error('Gemini API is temporarily unavailable. Please try again.')
+  throw new Error(lastError)
 }
 
 export function buildDiseasePrompt(crop) {

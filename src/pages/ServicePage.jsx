@@ -7,16 +7,39 @@ import { Button } from '@/components/ui/button'
 import { serviceSegments } from '@/data/serviceSegments'
 import '@/styles/services.css'
 
-function fileToBase64(file) {
+function compressImageToBase64(file, maxSize = 800, quality = 0.8) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => {
-      const dataUrl = String(reader.result || '')
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      let { width, height } = img
+      if (width > maxSize || height > maxSize) {
+        if (width > height) {
+          height = Math.round((height * maxSize) / width)
+          width = maxSize
+        } else {
+          width = Math.round((width * maxSize) / height)
+          height = maxSize
+        }
+      }
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0, width, height)
+      const dataUrl = canvas.toDataURL('image/jpeg', quality)
       const comma = dataUrl.indexOf(',')
-      resolve(comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl)
+      resolve({
+        base64: comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl,
+        mimeType: 'image/jpeg',
+      })
     }
-    reader.onerror = () => reject(new Error('Could not read the selected image.'))
-    reader.readAsDataURL(file)
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('Could not read the selected image.'))
+    }
+    img.src = url
   })
 }
 
@@ -73,11 +96,11 @@ export default function ServicePage({ segmentId }) {
 
       if (segment.id === 'disease-detection') {
         endpoint = '/api/predict/disease'
-        const imageBase64 = await fileToBase64(file)
+        const { base64, mimeType } = await compressImageToBase64(file)
         payload = {
           crop: formData.get('crop'),
-          imageBase64,
-          mimeType: file.type,
+          imageBase64: base64,
+          mimeType,
         }
       } else if (segment.id === 'crop-prediction') {
         endpoint = '/api/predict/crop'
