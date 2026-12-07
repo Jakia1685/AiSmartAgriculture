@@ -11,7 +11,6 @@ import ModelsPage from '@/pages/ModelsPage'
 import MarketPage from '@/pages/MarketPage'
 import SensorsPage from '@/pages/SensorsPage'
 import BroadcastsPage from '@/pages/BroadcastsPage'
-import SettingsPage from '@/pages/SettingsPage'
 
 export default function App() {
   return (
@@ -36,7 +35,6 @@ export default function App() {
           <Route path="market" element={<MarketPage />} />
           <Route path="sensors" element={<SensorsPage />} />
           <Route path="broadcasts" element={<BroadcastsPage />} />
-          <Route path="settings" element={<SettingsPage />} />
         </Route>
 
         {/* Catch-all → redirect to admin */}

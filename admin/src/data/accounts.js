@@ -27,7 +27,7 @@ export const ADMIN_ACCOUNTS = [
  * Super Admin gets everything automatically.
  */
 export const ROLE_NAV_ACCESS = {
-  super_admin: ['/', 'farmers', 'outbreaks', 'models', 'market', 'sensors', 'broadcasts', 'settings'],
+  super_admin: ['/', 'farmers', 'outbreaks', 'models', 'market', 'sensors', 'broadcasts'],
   agronomist:  ['/', 'outbreaks', 'models', 'broadcasts', 'market', 'sensors'],
   data_operator: ['/', 'market', 'sensors'],
 }
@@ -36,7 +36,7 @@ export const ROLE_NAV_ACCESS = {
  * Which nav items each role can EDIT (vs read-only).
  */
 export const ROLE_WRITE_ACCESS = {
-  super_admin:   ['farmers', 'outbreaks', 'models', 'market', 'sensors', 'broadcasts', 'settings'],
+  super_admin:   ['farmers', 'outbreaks', 'models', 'market', 'sensors', 'broadcasts'],
   agronomist:    ['outbreaks', 'broadcasts'],
   data_operator: ['market', 'sensors'],
 }

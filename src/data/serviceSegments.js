@@ -33,6 +33,11 @@ export const serviceSegments = [
     description: 'Estimate expected harvest using crop, land area, season, and historical data.',
     input: 'Crop · Area · Season · Historical yield · Weather', output: 'Estimated yield and error indicator',
     crops: ['Rice', 'Potato', 'Tomato'],
+    seasonsByCrop: {
+      Rice: ['Aus (Kharif-1)', 'Aman (Kharif-2)', 'Boro (Rabi)'],
+      Potato: ['Rabi (Winter)', 'Late Rabi (Early Spring)'],
+      Tomato: ['Winter (Rabi)', 'Early Winter (Pre-Rabi)', 'Summer (Kharif-1)'],
+    },
     options: ['Enter harvest and seasonal data', 'View prediction history'],
     detail: 'A regression model will estimate harvest from historical production and seasonal conditions. Its result will include an error indicator derived from model evaluation.',
     fields: [

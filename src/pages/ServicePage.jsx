@@ -84,6 +84,8 @@ export default function ServicePage({ segmentId }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
+  const [selectedCrop, setSelectedCrop] = useState('')
+  const [selectedSeason, setSelectedSeason] = useState('')
   const [history, setHistory] = useState(() => getSectionHistory(segmentId))
   const formRef = useRef(null)
   const Icon = segment.icon
@@ -93,6 +95,8 @@ export default function ServicePage({ segmentId }) {
     setPreview('')
     setError('')
     setResult(null)
+    setSelectedCrop('')
+    setSelectedSeason('')
     setLoading(false)
     if (user?.uid) {
       const unsub = listenUserAnalyses(
@@ -255,7 +259,23 @@ export default function ServicePage({ segmentId }) {
       <div className="service-content-grid">
         <section className="service-panel" id="service-form"><span className="section-kicker">PROVIDE YOUR INPUTS</span><h2>{segment.id === 'disease-detection' ? 'Upload a leaf image' : segment.id === 'crop-recommendation' ? 'Soil & weather measurements' : 'Harvest & seasonal information'}</h2><p className="form-description">All fields are required. Use measurements from the same farm and period.</p>
           <form ref={formRef} onSubmit={submit} onChange={() => setResult(null)}>
-            {segment.crops && <label className="service-field">{segment.id === 'disease-detection' ? 'Plant type' : 'Crop'}<select name="crop" required defaultValue=""><option value="" disabled>Select a crop</option>{segment.crops.map(crop => <option key={crop}>{crop}</option>)}</select></label>}
+            {segment.crops && (
+              <label className="service-field">
+                {segment.id === 'disease-detection' ? 'Plant type' : 'Crop'}
+                <select
+                  name="crop"
+                  required
+                  value={selectedCrop}
+                  onChange={(e) => {
+                    setSelectedCrop(e.target.value)
+                    setSelectedSeason('')
+                  }}
+                >
+                  <option value="" disabled>Select a crop</option>
+                  {segment.crops.map(crop => <option key={crop} value={crop}>{crop}</option>)}
+                </select>
+              </label>
+            )}
             {segment.id === 'disease-detection' && (
               <div
                 className="leaf-upload"
@@ -275,7 +295,25 @@ export default function ServicePage({ segmentId }) {
                 {file && <span>{file.name}</span>}
               </div>
             )}
-            {segment.id === 'yield-prediction' && <label className="service-field">Season<select name="season" required defaultValue=""><option value="" disabled>Select a season</option>{['Kharif-1', 'Kharif-2', 'Rabi'].map(season => <option key={season}>{season}</option>)}</select></label>}
+            {segment.id === 'yield-prediction' && (
+              <label className="service-field">
+                Season
+                <select
+                  name="season"
+                  required
+                  value={selectedSeason}
+                  onChange={(e) => setSelectedSeason(e.target.value)}
+                  disabled={!selectedCrop}
+                >
+                  <option value="" disabled>
+                    {selectedCrop ? `Select a ${selectedCrop} season` : 'Select a crop first'}
+                  </option>
+                  {(segment.seasonsByCrop?.[selectedCrop] || []).map(season => (
+                    <option key={season} value={season}>{season}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="measurement-grid">{segment.fields?.map(([name, label, unit, min, max]) => <label className="service-field" key={name}>{label}<span className="field-unit">{unit}</span><input type="number" name={name} min={min} max={max} step="any" required placeholder="Enter value" /></label>)}</div>
             {error && <p className="form-error" role="alert">{error}</p>}
             <Button type="submit" className="w-full" disabled={loading}>

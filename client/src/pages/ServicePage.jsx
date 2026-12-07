@@ -56,6 +56,8 @@ export default function ServicePage({ segmentId }) {
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [result, setResult] = useState(null)
+  const [selectedCrop, setSelectedCrop] = useState('')
+  const [selectedSeason, setSelectedSeason] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [history, setHistory] = useState([])
@@ -68,6 +70,8 @@ export default function ServicePage({ segmentId }) {
     setPreview('')
     setError('')
     setResult(null)
+    setSelectedCrop('')
+    setSelectedSeason('')
     setStatus('')
   }, [segmentId])
 
@@ -292,10 +296,18 @@ export default function ServicePage({ segmentId }) {
               {segment.crops && (
                 <label className="service-field">
                   {segment.id === 'disease-detection' ? 'Plant type' : 'Crop'}
-                  <select name="crop" required defaultValue="">
+                  <select
+                    name="crop"
+                    required
+                    value={selectedCrop}
+                    onChange={(e) => {
+                      setSelectedCrop(e.target.value)
+                      setSelectedSeason('')
+                    }}
+                  >
                     <option value="" disabled>Select a crop</option>
                     {segment.crops.map(crop => (
-                      <option key={crop}>{crop}</option>
+                      <option key={crop} value={crop}>{crop}</option>
                     ))}
                   </select>
                 </label>
@@ -324,10 +336,18 @@ export default function ServicePage({ segmentId }) {
               {segment.id === 'yield-prediction' && (
                 <label className="service-field">
                   Season
-                  <select name="season" required defaultValue="">
-                    <option value="" disabled>Select a season</option>
-                    {['Kharif-1', 'Kharif-2', 'Rabi'].map(season => (
-                      <option key={season}>{season}</option>
+                  <select
+                    name="season"
+                    required
+                    value={selectedSeason}
+                    onChange={(e) => setSelectedSeason(e.target.value)}
+                    disabled={!selectedCrop}
+                  >
+                    <option value="" disabled>
+                      {selectedCrop ? `Select a ${selectedCrop} season` : 'Select a crop first'}
+                    </option>
+                    {(segment.seasonsByCrop?.[selectedCrop] || []).map(season => (
+                      <option key={season} value={season}>{season}</option>
                     ))}
                   </select>
                 </label>

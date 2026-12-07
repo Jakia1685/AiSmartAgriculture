@@ -8,7 +8,6 @@ import {
   TrendingUp,
   Wifi,
   Megaphone,
-  Settings,
   LogOut,
   Sprout,
   ChevronRight,
@@ -24,7 +23,6 @@ const ALL_NAV = [
   { key: 'market',      to: '/admin/market',     icon: TrendingUp,      label: 'Market Prices' },
   { key: 'sensors',     to: '/admin/sensors',    icon: Wifi,            label: 'IoT Sensors' },
   { key: 'broadcasts',  to: '/admin/broadcasts', icon: Megaphone,       label: 'Broadcasts' },
-  { key: 'settings',    to: '/admin/settings',   icon: Settings,        label: 'Settings' },
 ]
 
 const ROLE_BADGE = {

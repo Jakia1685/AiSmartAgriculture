@@ -139,6 +139,115 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Analytics Graphics */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* 7-Day Activity Bar Chart */}
+        <Card className="lg:col-span-2" title="7-Day AI Scan & Prediction Activity">
+          <CardBody>
+            {(() => {
+              const days = Array.from({ length: 7 }, (_, idx) => {
+                const d = new Date()
+                d.setDate(d.getDate() - (6 - idx))
+                const iso = d.toISOString().split('T')[0]
+                const label = d.toLocaleDateString(undefined, { weekday: 'short' })
+                const count = analyses.filter((a) => {
+                  const ts = a.createdAt?.toDate?.()
+                  return ts && ts.toISOString().split('T')[0] === iso
+                }).length
+                return { iso, label, count }
+              })
+              const maxVal = Math.max(1, ...days.map((d) => d.count))
+              return (
+                <div className="space-y-4">
+                  <div className="h-44 flex items-end gap-3 pt-4 px-2">
+                    {days.map((d) => {
+                      const heightPct = d.count === 0 ? 6 : Math.max(14, Math.round((d.count / maxVal) * 100))
+                      return (
+                        <div key={d.iso} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                          <span className="text-xs font-bold text-gray-700">{d.count}</span>
+                          <div className="w-full max-w-[44px] bg-gray-100 rounded-t-xl h-32 flex items-end overflow-hidden">
+                            <div
+                              className="w-full rounded-t-xl bg-gradient-to-t from-primary to-emerald-400 transition-all duration-500"
+                              style={{ height: `${heightPct}%` }}
+                              title={`${d.label}: ${d.count} analyses`}
+                            />
+                          </div>
+                          <span className="text-xs font-medium text-gray-500">{d.label}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })()}
+          </CardBody>
+        </Card>
+
+        {/* Service Usage Donut Chart */}
+        <Card title="AI Service Breakdown">
+          <CardBody>
+            {(() => {
+              const diseaseCount = analyses.filter((a) => a.serviceId === 'disease-detection').length
+              const cropCount = analyses.filter((a) => a.serviceId === 'crop-recommendation').length
+              const yieldCount = analyses.filter((a) => a.serviceId === 'yield-prediction').length
+              const total = diseaseCount + cropCount + yieldCount
+              const slices = [
+                { label: 'Disease Detection', count: diseaseCount, color: '#0d631b' },
+                { label: 'Crop Recommendation', count: cropCount, color: '#0284c7' },
+                { label: 'Yield Prediction', count: yieldCount, color: '#d97706' },
+              ]
+              const radius = 44
+              const circumference = 2 * Math.PI * radius
+              let offset = 0
+
+              return (
+                <div className="flex flex-col items-center gap-5">
+                  <div className="relative w-32 h-32">
+                    <svg viewBox="0 0 110 110" className="w-full h-full -rotate-90">
+                      <circle cx="55" cy="55" r={radius} fill="none" stroke="#f3f4f6" strokeWidth="14" />
+                      {total > 0 &&
+                        slices.map((s) => {
+                          const len = (s.count / total) * circumference
+                          const el = (
+                            <circle
+                              key={s.label}
+                              cx="55"
+                              cy="55"
+                              r={radius}
+                              fill="none"
+                              stroke={s.color}
+                              strokeWidth="14"
+                              strokeDasharray={`${len} ${circumference - len}`}
+                              strokeDashoffset={-offset}
+                            />
+                          )
+                          offset += len
+                          return el
+                        })}
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-xl font-bold text-gray-900">{total}</span>
+                      <span className="text-[11px] text-gray-400">Total</span>
+                    </div>
+                  </div>
+                  <div className="w-full space-y-2">
+                    {slices.map((s) => (
+                      <div key={s.label} className="flex items-center justify-between text-xs">
+                        <span className="flex items-center gap-2 text-gray-600 font-medium">
+                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                          {s.label}
+                        </span>
+                        <span className="font-bold text-gray-800">{s.count}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            })()}
+          </CardBody>
+        </Card>
+      </div>
+
       {/* Main content */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Analyses Feed */}
@@ -244,7 +353,6 @@ export default function DashboardPage() {
             { label: 'Market', desc: 'Price management', to: '/admin/market', color: 'bg-amber-50 text-amber-600' },
             { label: 'IoT Sensors', desc: 'Field telemetry', to: '/admin/sensors', color: 'bg-sky-50 text-sky-600' },
             { label: 'Broadcasts', desc: 'SMS & push alerts', to: '/admin/broadcasts', color: 'bg-teal-50 text-teal-600' },
-            { label: 'Settings', desc: 'Platform config', to: '/admin/settings', color: 'bg-gray-100 text-gray-700' },
           ].map((item) => (
             <Link
               key={item.to}
