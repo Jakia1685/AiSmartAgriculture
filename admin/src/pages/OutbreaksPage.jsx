@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertTriangle, Plus, Eye, MapPin, Calendar, Leaf, ChevronDown, ChevronUp } from 'lucide-react'
-import Card, { CardBody } from '@/components/Card'
+import Card from '@/components/Card'
 import Badge from '@/components/Badge'
 import Button from '@/components/Button'
 import Modal from '@/components/Modal'
-import { diseaseOutbreaks } from '@/data/adminMockData'
+import { listenOutbreaks, createOutbreak } from '@/lib/firestore'
 
 function severityVariant(sev) {
   if (sev === 'Critical') return 'critical'
@@ -32,24 +32,41 @@ const EMPTY = {
 }
 
 export default function OutbreaksPage() {
-  const [outbreaks, setOutbreaks] = useState(diseaseOutbreaks)
+  const [outbreaks, setOutbreaks] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [selected, setSelected] = useState(null)
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState(EMPTY)
   const [expanded, setExpanded] = useState(null)
 
-  function handleAdd(e) {
+  useEffect(() => {
+    const unsub = listenOutbreaks(
+      (list) => {
+        setOutbreaks(list)
+        setLoading(false)
+        setError('')
+      },
+      (err) => {
+        setError(err?.message || 'Could not load outbreaks from Firestore.')
+        setLoading(false)
+      }
+    )
+    return () => unsub()
+  }, [])
+
+  async function handleAdd(e) {
     e.preventDefault()
-    const newItem = {
-      ...form,
-      id: `OUT-${Date.now()}`,
-      reportedCount: 0,
-      dateReported: new Date().toISOString().split('T')[0],
-      affectedHectares: parseInt(form.affectedHectares) || 0,
+    try {
+      await createOutbreak({
+        ...form,
+        affectedHectares: parseInt(form.affectedHectares, 10) || 0,
+      })
+      setAdding(false)
+      setForm(EMPTY)
+    } catch (err) {
+      setError(err?.message || 'Could not save outbreak to Firestore.')
     }
-    setOutbreaks(prev => [newItem, ...prev])
-    setAdding(false)
-    setForm(EMPTY)
   }
 
   function changeForm(key, val) {
@@ -99,9 +116,24 @@ export default function OutbreaksPage() {
         </Button>
       </div>
 
+      {error && (
+        <div className="bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
       {/* Outbreak cards */}
       <div className="space-y-3">
-        {outbreaks.map((o) => (
+        {loading ? (
+          <Card className="p-8 text-center text-sm text-gray-400">
+            Loading disease outbreaks from Firestore…
+          </Card>
+        ) : outbreaks.length === 0 ? (
+          <Card className="p-8 text-center text-sm text-gray-400">
+            No disease outbreaks reported yet. Detected leaf diseases from the client portal will appear here automatically.
+          </Card>
+        ) : (
+          outbreaks.map((o) => (
           <Card key={o.id} className="overflow-hidden">
             <div
               className="flex items-start gap-4 px-6 py-5 cursor-pointer hover:bg-gray-50/50 transition-colors"
@@ -114,6 +146,14 @@ export default function OutbreaksPage() {
                 o.severity === 'Medium' ? 'bg-amber-400' : 'bg-emerald-400'
               }`} />
 
+              {o.imageDataUrl && (
+                <img
+                  src={o.imageDataUrl}
+                  alt={o.diseaseName}
+                  className="w-14 h-14 rounded-xl object-cover shrink-0 border border-gray-200"
+                />
+              )}
+
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
@@ -123,7 +163,7 @@ export default function OutbreaksPage() {
                         <Leaf size={11} /> {o.crop}
                       </span>
                       <span className="flex items-center gap-1 text-xs text-gray-500">
-                        <MapPin size={11} /> {o.district} — {o.hotspotArea}
+                        <MapPin size={11} /> {o.district}{o.hotspotArea ? ` — ${o.hotspotArea}` : ''}
                       </span>
                       <span className="flex items-center gap-1 text-xs text-gray-500">
                         <Calendar size={11} /> Reported: {o.dateReported}
@@ -141,11 +181,11 @@ export default function OutbreaksPage() {
                 <div className="flex gap-6 mt-3">
                   <div>
                     <p className="text-xs text-gray-400">Affected Area</p>
-                    <p className="text-sm font-bold text-gray-800">{o.affectedHectares.toLocaleString()} ha</p>
+                    <p className="text-sm font-bold text-gray-800">{(o.affectedHectares || 0).toLocaleString()} ha</p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-400">Farmer Reports</p>
-                    <p className="text-sm font-bold text-gray-800">{o.reportedCount}</p>
+                    <p className="text-sm font-bold text-gray-800">{o.reportedCount ?? 0}</p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-400">Outbreak ID</p>
@@ -180,7 +220,8 @@ export default function OutbreaksPage() {
               </div>
             )}
           </Card>
-        ))}
+        ))
+        )}
       </div>
 
       {/* Add Outbreak Modal */}

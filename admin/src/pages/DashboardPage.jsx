@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react'
 import {
   Users, Sprout, Wifi, ScanSearch, AlertTriangle,
-  Activity, ArrowRight, TrendingUp, CheckCircle, Circle,
+  Activity, ArrowRight, CheckCircle,
 } from 'lucide-react'
 import StatCard from '@/components/StatCard'
 import Card, { CardBody } from '@/components/Card'
 import Badge from '@/components/Badge'
 import { Link } from 'react-router-dom'
-import { adminStats, recentAnalysesFeed, diseaseOutbreaks } from '@/data/adminMockData'
+import { adminStats } from '@/data/adminMockData'
+import { listenFarmers, listenRecentAnalyses, listenOutbreaks } from '@/lib/firestore'
 
 function statusBadgeVariant(status) {
   if (status === 'Completed') return 'success'
@@ -23,9 +24,49 @@ function outbreakVariant(severity) {
 }
 
 export default function DashboardPage() {
-  const [stats] = useState(adminStats)
-  const [analyses] = useState(recentAnalysesFeed)
-  const [outbreaks] = useState(diseaseOutbreaks.slice(0, 3))
+  const [stats, setStats] = useState(adminStats)
+  const [analyses, setAnalyses] = useState([])
+  const [outbreaks, setOutbreaks] = useState([])
+
+  useEffect(() => {
+    const unsubFarmers = listenFarmers(
+      (list) => {
+        setStats((prev) => ({ ...prev, totalFarmers: list.length }))
+      },
+      () => {}
+    )
+
+    const unsubAnalyses = listenRecentAnalyses(
+      (list) => {
+        setAnalyses(list)
+        const today = new Date().toISOString().split('T')[0]
+        const todayCount = list.filter((a) => {
+          const ts = a.createdAt?.toDate?.()
+          return ts && ts.toISOString().split('T')[0] === today
+        }).length
+        setStats((prev) => ({ ...prev, scansPerformedToday: todayCount }))
+      },
+      () => {}
+    )
+
+    const unsubOutbreaks = listenOutbreaks(
+      (list) => {
+        setOutbreaks(list.slice(0, 3))
+        setStats((prev) => ({
+          ...prev,
+          activeDiseaseAlerts: list.length,
+          highSeverityAlerts: list.filter((o) => o.severity === 'Critical' || o.severity === 'High').length,
+        }))
+      },
+      () => {}
+    )
+
+    return () => {
+      unsubFarmers()
+      unsubAnalyses()
+      unsubOutbreaks()
+    }
+  }, [])
 
   return (
     <div className="space-y-6">
@@ -111,27 +152,61 @@ export default function DashboardPage() {
           }
         >
           <div className="divide-y divide-gray-50">
-            {analyses.map((item) => (
-              <div key={item.id} className="flex items-start gap-4 px-6 py-4 hover:bg-gray-50/50 transition-colors">
-                <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-                  <ScanSearch size={14} className="text-primary" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-gray-800">{item.farmer}</span>
-                    <span className="text-xs text-gray-400">•</span>
-                    <span className="text-xs text-gray-500">{item.service}</span>
-                    <span className="text-xs text-gray-400">•</span>
-                    <span className="text-xs text-gray-400">{item.crop}</span>
-                  </div>
-                  <p className="text-xs text-gray-600 mt-0.5 truncate">{item.result}</p>
-                </div>
-                <div className="shrink-0 flex flex-col items-end gap-1">
-                  <Badge variant={statusBadgeVariant(item.status)}>{item.status}</Badge>
-                  <span className="text-xs text-gray-400">{item.time}</span>
-                </div>
+            {analyses.length === 0 ? (
+              <div className="px-6 py-10 text-center text-sm text-gray-400">
+                No live analyses yet. Farmer predictions and leaf scans will appear here in real time.
               </div>
-            ))}
+            ) : (
+              analyses.slice(0, 12).map((item) => {
+                const ts = item.createdAt?.toDate ? item.createdAt.toDate() : null
+                const timeStr = ts
+                  ? ts.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                  : 'Just now'
+                const farmerLabel = item.userName || item.userEmail || item.farmerId || 'Farmer'
+                const serviceLabel = item.serviceTitle || item.serviceId || 'Analysis'
+                const resultLabel = item.headline || item.summary || 'Completed'
+                const statusLabel = item.status === 'completed' ? 'Completed' : item.status || 'Completed'
+
+                return (
+                  <div key={item.id} className="flex items-start gap-4 px-6 py-4 hover:bg-gray-50/50 transition-colors">
+                    {item.imageDataUrl ? (
+                      <img
+                        src={item.imageDataUrl}
+                        alt={resultLabel}
+                        className="w-10 h-10 rounded-xl object-cover shrink-0 border border-gray-200"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                        <ScanSearch size={16} className="text-primary" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-semibold text-gray-800">{farmerLabel}</span>
+                        <span className="text-xs text-gray-400">•</span>
+                        <span className="text-xs text-primary font-medium">{serviceLabel}</span>
+                        {item.crop && item.crop !== 'General' && (
+                          <>
+                            <span className="text-xs text-gray-400">•</span>
+                            <span className="text-xs text-gray-400">{item.crop}</span>
+                          </>
+                        )}
+                      </div>
+                      <p className="text-xs font-medium text-gray-700 mt-0.5 truncate">{resultLabel}</p>
+                      {item.inputsSummary && (
+                        <p className="text-[11px] text-gray-400 mt-0.5 truncate">{item.inputsSummary}</p>
+                      )}
+                    </div>
+                    <div className="shrink-0 flex flex-col items-end gap-1">
+                      <Badge variant={statusBadgeVariant(statusLabel)}>
+                        {typeof item.confidence === 'number' ? `${item.confidence}%` : statusLabel}
+                      </Badge>
+                      <span className="text-xs text-gray-400">{timeStr}</span>
+                    </div>
+                  </div>
+                )
+              })
+            )}
           </div>
         </Card>
 

@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     const result = await callGemini([{ text: buildCropPrompt(req.body || {}) }])
     return res.status(200).json(result)
   } catch (err) {
-    console.error('Crop prediction error:', err)
+    console.error('Crop recommendation error:', err)
     return res.status(500).json({ error: err.message || 'Prediction failed' })
   }
 }

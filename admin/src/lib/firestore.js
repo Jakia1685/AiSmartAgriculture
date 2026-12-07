@@ -38,6 +38,26 @@ export function listenFarmers(callback, onError) {
   )
 }
 
+export function listenRecentAnalyses(callback, onError) {
+  return onSnapshot(
+    collection(db, 'analyses'),
+    snap => {
+      const list = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => {
+          const ta = a.createdAt?.toMillis?.() ?? 0
+          const tb = b.createdAt?.toMillis?.() ?? 0
+          return tb - ta
+        })
+        .slice(0, 50)
+      callback(list)
+    },
+    err => {
+      if (onError) onError(err)
+    }
+  )
+}
+
 // ══════════════════════════════════════════════════
 //  DISEASE OUTBREAKS
 // ══════════════════════════════════════════════════
@@ -61,10 +81,18 @@ export async function updateOutbreak(id, data) {
   await updateDoc(doc(db, 'outbreaks', id), { ...data, updatedAt: serverTimestamp() })
 }
 
-export function listenOutbreaks(callback) {
+export function listenOutbreaks(callback, onError) {
   return onSnapshot(
-    query(collection(db, 'outbreaks'), orderBy('dateReported', 'desc')),
-    snap => callback(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+    collection(db, 'outbreaks'),
+    snap => {
+      const list = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.dateReported || '').localeCompare(a.dateReported || ''))
+      callback(list)
+    },
+    err => {
+      if (onError) onError(err)
+    }
   )
 }
 
